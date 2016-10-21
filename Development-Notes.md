@@ -30,24 +30,55 @@ Created by [gh-md-toc](https://github.com/ekalinin/github-markdown-toc.go)
 
 # Tasks
 
-* move “text” and “num” to “eval” -- possibly disable relations for now. ( see model changes below )
-* goal: get to the point where we can run an action and listen to an event.
-   * work more on translating the standard lib and test scripts
+* goal: get current event system working:
+* work more on translating the standard lib and test scripts
 * compute a sequence list
 * print an inventory list with commas on one line.
 * add an object query and object list query
+* change EachIndex into GetNum{"@"}, push a scope object during the loop instead
 * take a hard look at “look up parents” -- how can it be removed? 
 
     could it be that with “inferences” ( and the interim ) we could inject a body of code to a particular variable and then use that particular variable in the execution. it would become a generator, a normal -- albeit still “hard-coded” structure command part of the dl -- but it could come from the std lib --be part of it.
 
-* imagine a command like “inklabel”, how would we do it. a “node” object? with choices lists? a command that adds them? side note: i almost think with the right set of blocks, “states” ( just variables ), and statements to set ( aka divert, jump ) -- we could embed the inkle conversation system.
-* verification entries: checking the type of property references
 
 ## Future
 
+* event objects
 * you are going to have to work on defaults eventually
+* imagine a command like “inklabel”, how would we do it. a “node” object? with choices lists? a command that adds them? side note: i almost think with the right set of blocks, “states” ( just variables ), and statements to set ( aka divert, jump ) -- we could embed the inkle conversation system.
+* verification entries: checking the type of property references
 * an attempt at a text parser
 * an attempt at a gui
+
+# interface setup
+
+mars needs access to sashimi's object model inorder to test for the existance of objects, to find properties in objects by enum value, to change object states, to get and set values to object properties, and so on. sashimi needs access to mars for its type signatures -- literally storing the mars code.
+
+for example:
+```go
+ type ChangeState { 
+   Ref RefEval
+   State string
+ }
+ func (cs ChangeState) Execute(r Runtime) {
+  obj:= r.GetObject(cs.Ref.GetReference())
+  obj.SetState(cs.Choice)
+}
+```
+
+the Runtime interface needs Object, but the Object will itself want to store Execute and Eval statements. golang doesnt allow cycles.
+
+1. we could group all statements of each interface, and return an enum and and index ( or key ) from the object layer -- allowing the caller to interpret the access.
+
+2. we could make the object interface ignorant of what it stores --  returning interface{} in every case, leaving callers to assert and interpret the results.
+
+3. we could merge the two sets of interfaces into the same package: go has no problem with type cycles, only package cycles.
+
+the first option would help save/load in something like protobuf, at the expense of making inspection and inline declaration more difficult. it would force a certain kind of storage, and i dont want that right now.
+
+the third option would simply make a messy situtation messier. no good for prototyping. 
+
+the second option it is.
 
 # Parsing
 
@@ -140,6 +171,12 @@ for reference, here's a model entry containing the current values map:
   }
 ```
 
+# Questions
+
+## dynamic states
+
+if text can store text templates, can an enum/choice property store store.... an execute block? text templates are evaluated when, for instance, the description is said. actions, for instance, to "see" force the evaluation of description. the same is potentially true for state properties -- could the Is() tests be macros which check the state property ( rather than custom runtime code ) -- alternatively, i could almost imagine a simple state machine that attaches listeners as part of its execute, goto'ing the new state. you onyl see the state setting via the Is properties. 
+
 # Lists and queries
 
 currently lists expose "count." that's not going to work well for queries. an iterator pattern would be better. that begs the question of what to do when you want a count: shuffle, for instance. you could, in an execute statement, copy into a native array, shuffle, and then return the new array.
@@ -157,10 +194,26 @@ there might be some utility in the using the standard methods -- action context 
 > for text scripts, it would be neat to regex @ from "at" -- the you could say number at index, is at first, is at last.
 
 # Events
-so something strange is starting to happen -- things which might be scripted actions, are becoming dl machines. and when i look at events -- which are they? they are right on the boundary -- 
+
 ```go
 s.The("actors", Can("give it to").And("giving it to").RequiresOne("actor").AndOne("prop"), To("give it to", execute), Before("giving it to").Always(execute))
 ```
+
+get to the point where we can run an action and listen to an event.
+  - an event class: a base class with stop after? maybe a base class that contains target,subject,context to ease porting: difficult, re: rotation
+  - event temporaries ( remember the stack )
+    + how do you create a temporary? it doesnt need to appear to the rest of the system; and, doesnt need to save. something that implements object then. with a map. on the stack. implements property. can we use metal
+type instInfo struct {
+  mdl *Metal
+  *M.InstanceModel -> from compiler.Model
+}
+  - event caller creates/sets temporary, adds it to scope; cleans it up
+considered abstracting what metal needs, but that is getting a bit crazy. interface to interface to interface.
+
+best would be probably a new method in meta, create temp 
+
+does it have to be in meta? why not in metal for now
+
 
 ## some thoughts
 
