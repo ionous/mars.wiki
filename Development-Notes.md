@@ -370,19 +370,32 @@ this first came up for saying sequences of text: say “a,b,c,d” -- to cycle t
 
 Building in that capability in a formal way, however, opens some possibilities. You could, for instance, assert the type of a property access -- and let the compiler detect any conflicts.
 
-# Scanning
+## Scanning
 note: for “scanning” through the statements for backend implementations,  we actually could just implement the build phase for things like “Statements” which simply walks the statements looking for build phases. In that way, be it for loops, and any other block statements, we can expand them. the alternative would be reflection generically evaluating each structure and array recursively until we find things -- it might be more powerful, if time-consuming, to implement build manually.
 
-# Verification
+## Verification
 could do this in a simple way right now, even without the inference compiler, add a new type to BuildingBlocks called Verification, instead of Assertion. Assertions can create -- Verifications don't -- something like that.
 sequences
 
-## text templating
+# Text Templating
 see also the text templating doc.
 
 1. maybe it’d be nice to select any sort of list -- the select would have to be separate from the list, and it'd have to work on index or something to be generic with the various list types. 
 1. without the “inference compiler” you have to fudge the variable generation -- you'd split the meaning of a token into its runtime behavior and its compile time behavior, possibly by optionally implementing a “compile time” interface ( would that still be needed with the inference, maybe -- maybe you would programmatically add the inference, it does have to come from somewhere ) -  you sketch over the tree searching for the interface(s) -- you'd invoke them to generate some data for the game --
 1. you could have a “scope” for variable generation -- but it you'd have to be very careful with it, make it separate from local vars probably, and/or tied particularly to sequence generation: reason being -- i think for a loop where you say a sequence 5 times, youd want to get 5 variations of the sequence and not 5 sequences
+
+# References
+
+started with GetReference eval and a Reference literal -- this matches the way number and text work. i dont think it works well in practice.
+
+instead an id literal ( could still be called reference ) that implements GetObject, which uses the runtime -- ultimately -- to either get object by id, or find value by name. 
+
+find value is allowed to return TextEval, NumEval, and the various lists -- its got to then, be able to return an ObjEval.  
+
+we have to determine if its an error to have a null object. its not clear yet. if its not ( like sashimi v0 ) then asking for properties will have to fail through properly. ( yes, fail. )
+
+technically an object list is a list of references. potentially we could keep that, add an Exists ( maybe ) for references, and a GetObject. which doesnt really differ from ObjEval. i guess, if you need a way to think of it, it's this: ObjEval possibly returns an object. perhaps it will have an exists in its interface. perhaps not.
+
 
 # Value packing
 
