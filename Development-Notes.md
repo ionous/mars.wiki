@@ -1,18 +1,20 @@
 trying the experiment of making all notes public, updated over time.
 
-
 Table of Contents
 =================
-
   * [Tasks](#tasks)
     * [Future](#future)
+  * [interface setup](#interface-setup)
   * [Parsing](#parsing)
   * [Scripting](#scripting)
     * [Scripting rules](#scripting-rules)
-    * [Collapsing the wall between script and code](#collapsing-the-wall-between-script-and-code)
     * [Relations](#relations)
-  * [Model Changes](#model-changes)
-    * [the model:](#the-model)
+  * [Collapsing the wall between script and code](#collapsing-the-wall-between-script-and-code)
+    * [Model Changes](#model-changes)
+      * [the network:](#the-network)
+      * [the model:](#the-model)
+        * [storing values:](#storing-values)
+      * [example model](#example-model)
   * [Events](#events)
     * [some thoughts](#some-thoughts)
     * [Calling actions from actions:](#calling-actions-from-actions)
@@ -21,16 +23,24 @@ Table of Contents
     * [raising and stopping events](#raising-and-stopping-events)
     * [Issues:](#issues)
   * [Backend phrases](#backend-phrases)
-  * [Scanning](#scanning)
-  * [Verification](#verification)
-    * [text templating](#text-templating)
-  * [Value packing](#value-packing)
+    * [Scanning](#scanning)
+    * [Verification](#verification)
+  * [Text Templating](#text-templating)
+  * [References](#references)
+  * [Questions](#questions)
+    * [dynamic states](#dynamic-states)
+    * [Lists and queries](#lists-and-queries)
+    * [loop indices, etc\.](#loop-indices-etc)
+    * [Value packing](#value-packing)
+  * [References](#references-1)
 
-Created by [gh-md-toc](https://github.com/ekalinin/github-markdown-toc.go)
+( toc Created by [gh-md-toc](https://github.com/ekalinin/github-markdown-toc.go) )
 
 # Tasks
 
 * goal: get current event system working:
+  - queuing events from code 
+  - running actions from script ( ie. g.the("x").go("run") )
 * work more on translating the standard lib and test scripts
 * compute a sequence list
 * print an inventory list with commas on one line.
@@ -38,7 +48,7 @@ Created by [gh-md-toc](https://github.com/ekalinin/github-markdown-toc.go)
 * change EachIndex into GetNum{"@"}, push a scope object during the loop instead
 * take a hard look at “look up parents” -- how can it be removed? 
 
-    could it be that with “inferences” ( and the interim ) we could inject a body of code to a particular variable and then use that particular variable in the execution. it would become a generator, a normal -- albeit still “hard-coded” structure command part of the dl -- but it could come from the std lib --be part of it.
+    could it be that with “inferences” ( and the interim ) we could inject a body of code to a particular variable and then use that particular variable in the execution. it would become a generator, a normal -- albeit still “hard-coded” structure command part of the dl -- but it could come from the std lib. or, for instance, simply require that the object model has a "parent" field -- we already, i think, require at least one class called "kind". kind could have a "parent", parent could be an ObjEval, the default is to error ( and/or return nothing. ) - stdlib fills that in with 
 
 
 ## Future
@@ -97,6 +107,18 @@ focus on MakeStatement -- could potentially keep that, returning from a command.
 
 **no**, it's that in sashimi v1, “s” is an instance. the shortcuts build into Statements structure immediately. it should be a set of structures that once traversed build. ie. you can save the commands, you can load the commands, you can execute them to produce Statements, you can execute them in different ways ( via different interface implementations ) as needed.
 
+# Script callbacks and script actions
+
+there are a few ways to execute code in sashimi v1:
+
+1. actions are directly executed. for instance, user enters a command: we find that command and call ~run action.
+2. actions raise events: an event handler gets called when the action is triggered.
+3. an event has a default action which gets called ( unless the event is cancelled )
+
+actions have parameters, right now they are always object instances. in the future these parameters will itself be packed into an object instance, albeit a temporary one.
+
+before an action is run, its parameters are put into scope. event listeners on classes have a special shortcut added to the scope so that the class can be targeted. ex. in g.the("actors", When("saying hello") )  g.The("actor") refers to the actor who is saying hello.
+
 ## Scripting rules 
 any rules about creating script objects?
 
@@ -111,7 +133,7 @@ we have so much script already, that keeping close to it is probably a good idea
 * HaveOne -> ObjectEval backed by a Query [ FirstObjectQuery ]
 * HaveMany -> ObjectListEval backed by a Query [ ObjectListQuery ]
 
-# Collapsing the wall between script and code
+## Collapsing the wall between script and code
 currently the script keeps “text” and “number”, “pointer” ( object reference ) and “relation”. if relation entries were actually queries, that’s magic.
 
 once we have “text eval” -- if we can store that instead -- then we can use “text templates” right at hand. i’m vaguely curious how inform does this -- oh, i can guess ( i think ) -- it probably stores the string and parses the string at run-time ( plus or minus caching. ) some of the basics, now, could be pulled in and verified just like the rest. 
@@ -171,27 +193,6 @@ for reference, here's a model entry containing the current values map:
   }
 ```
 
-# Questions
-
-## dynamic states
-
-if text can store text templates, can an enum/choice property store store.... an execute block? text templates are evaluated when, for instance, the description is said. actions, for instance, to "see" force the evaluation of description. the same is potentially true for state properties -- could the Is() tests be macros which check the state property ( rather than custom runtime code ) -- alternatively, i could almost imagine a simple state machine that attaches listeners as part of its execute, goto'ing the new state. you onyl see the state setting via the Is properties. 
-
-# Lists and queries
-
-currently lists expose "count." that's not going to work well for queries. an iterator pattern would be better. that begs the question of what to do when you want a count: shuffle, for instance. you could, in an execute statement, copy into a native array, shuffle, and then return the new array.
-
-at some point we may need count, and serializing to native arrays may not always be good enough. ultimately, we may need separate "stream" and "list" types.
-
-##  loop indices, etc.
-
-i implemented loop index, loop first and last with explicit commands: EachIndex, IfEach -- with the rationale that the code to access those values has to exist, so might as well make them into direct commands. 
-
-the alternative is what is used by text template systems, basically the normal get path with a special name: `{{$index}}` [in angular](https://docs.angularjs.org/api/ng/directive/ngRepeat), `{{@index}}` in [in handlebars](http://handlebarsjs.com/builtin_helpers.html).
-
-there might be some utility in the using the standard methods -- action context will likely be objects, and addressed this way; so, this ensures there's one set of familiar commands, even if you need special knowledge to use those commands.
-
-> for text scripts, it would be neat to regex @ from "at" -- the you could say number at index, is at first, is at last.
 
 # Events
 
@@ -397,7 +398,29 @@ we have to determine if its an error to have a null object. its not clear yet. i
 technically an object list is a list of references. potentially we could keep that, add an Exists ( maybe ) for references, and a GetObject. which doesnt really differ from ObjEval. i guess, if you need a way to think of it, it's this: ObjEval possibly returns an object. perhaps it will have an exists in its interface. perhaps not.
 
 
-# Value packing
+# Questions
+
+## dynamic states
+
+if text can store text templates, can an enum/choice property store store.... an execute block? text templates are evaluated when, for instance, the description is said. actions, for instance, to "see" force the evaluation of description. the same is potentially true for state properties -- could the Is() tests be macros which check the state property ( rather than custom runtime code ) -- alternatively, i could almost imagine a simple state machine that attaches listeners as part of its execute, goto'ing the new state. you onyl see the state setting via the Is properties. 
+
+## Lists and queries
+
+currently lists expose "count." that's not going to work well for queries. an iterator pattern would be better. that begs the question of what to do when you want a count: shuffle, for instance. you could, in an execute statement, copy into a native array, shuffle, and then return the new array.
+
+at some point we may need count, and serializing to native arrays may not always be good enough. ultimately, we may need separate "stream" and "list" types.
+
+##  loop indices, etc.
+
+i implemented loop index, loop first and last with explicit commands: EachIndex, IfEach -- with the rationale that the code to access those values has to exist, so might as well make them into direct commands. 
+
+the alternative is what is used by text template systems, basically the normal get path with a special name: `{{$index}}` [in angular](https://docs.angularjs.org/api/ng/directive/ngRepeat), `{{@index}}` in [in handlebars](http://handlebarsjs.com/builtin_helpers.html).
+
+there might be some utility in the using the standard methods -- action context will likely be objects, and addressed this way; so, this ensures there's one set of familiar commands, even if you need special knowledge to use those commands.
+
+> for text scripts, it would be neat to regex @ from "at" -- the you could say number at index, is at first, is at last.
+
+## Value packing
 
 needed for literals in lists; basically the issue is:
 
@@ -411,7 +434,6 @@ options seem to be:
 * in the dsl, store `Value`. we cant `Value` is an interface, and i don't think its good to store metal specific things in mars files.
 * create a new variant base type used by both mars and metal. i think it needs to e variant for the sake of panic value in meta. the variant may or may not have to include list.
 *  pass prims around, `GetText` is currently leveraging the "panic" behavior -- when it really should error -- so switching on prim type manually-- similarly when packing up a value from ObjectScope, translate it.
-
 
 # References
 ideas based on [scripting with data], literate programming ( [inform7](http://inform7.com), [WEB](https://en.wikipedia.org/wiki/WEB) ), text templating (esp. [handlebars](http://handlebarsjs.com)), [inkle](https://github.com/inkle/ink), ...
