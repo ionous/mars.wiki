@@ -37,15 +37,17 @@ Table of Contents
 ( toc Created by [gh-md-toc](https://github.com/ekalinin/github-markdown-toc.go) )
 
 # Tasks
-
-* goal: get current event system working:
-  - queuing events from code 
-  - running actions from script ( ie. g.the("x").go("run") )
+* relations and lists:
+  - remove the Value interface from meta; rely on meta.Generic.
+  - you have to synthesize relation get many, pointer get, -- so get value 
+  - remove ListEval and GetCount; change to an iterator probably with boolean hasNext(); E next(); -- which should be enough for use with each.
+    - is that possible with literal? 
+  - route SetGeneric through existing Set* functions to get the various property constraints and safeties.
+  
 * work more on translating the standard lib and test scripts
 * compute a sequence list
 * print an inventory list with commas on one line.
 * add an object query and object list query
-* change EachIndex into GetNum{"@"}, push a scope object during the loop instead
 * take a hard look at “look up parents” -- how can it be removed? 
 
     could it be that with “inferences” ( and the interim ) we could inject a body of code to a particular variable and then use that particular variable in the execution. it would become a generator, a normal -- albeit still “hard-coded” structure command part of the dl -- but it could come from the std lib. or, for instance, simply require that the object model has a "parent" field -- we already, i think, require at least one class called "kind". kind could have a "parent", parent could be an ObjEval, the default is to error ( and/or return nothing. ) - stdlib fills that in with 
@@ -90,6 +92,8 @@ the third option would simply make a messy situtation messier. no good for proto
 
 the second option it is.
 
+note: the primitives could implement meta.Generic.GetType() perhaps or, would that be: meta.Primitive.GetType() -- to help ensure we only store primitives in metal changed memory; ex. on set.
+
 # Parsing
 
 * im imagining a raw text parser that either generates ( creates ) in memory go instances, or translates to .go files -- in either case which compiles ( or saves, gob maybe ) both go-wise, and game-wise. compiling discards the “script” part of the data in favor of “model”, and only keeps the “execute” part of the data.
@@ -128,23 +132,68 @@ we have so much script already, that keeping close to it is probably a good idea
 
 “photography data is action data with an actor “the photographer”, an actor “the subject”, and a prop “the camera”. to photograph, go say “maybe some day”.
 
+
+## Pointers 
+
+started with GetReference eval and a Reference literal -- this matches the way number and text work; but its not working well in practice.
+
+instead an id literal ( could still be called reference ) that implements GetObject, which uses the runtime -- ultimately -- to either get object by id, or find value by name. 
+
+find value is allowed to return TextEval, NumEval, and the various lists -- its got to then, be able to return an ObjEval.  
+
+we have to determine if its an error to have a null object. its not clear yet. if its not ( like sashimi v0 ) then asking for properties will have to fail through properly. ( yes, fail. )
+
+technically an object list is a list of references. potentially we could keep that, add an Exists ( maybe ) for references, and a GetObject. which doesnt really differ from ObjEval. i guess, if you need a way to think of it, it's this: ObjEval possibly returns an object. perhaps it will have an exists in its interface. perhaps not.
+
 ## Relations
+
+currently relations are not implemented as an independent table like they should; and many-many relations are not possible ( so far as i remember ). 
+
+newManyValues collects and copies the instances by evaluating the far side pointer.
+
+changing a relation relies on the meta value interface having a special SetRelation(id) -- we set the one side. the generic table stores ident.Id
 
 * HaveOne -> ObjectEval backed by a Query [ FirstObjectQuery ]
 * HaveMany -> ObjectListEval backed by a Query [ ObjectListQuery ]
+
+
+a couple thoughts:
+
+
+* consider creating a relation factory -- even for metal -- so we can switch the alg. every relation would need one. youd have to have a,b pairs, itd be slow to query the single side. at any rate: the single side should ideally be given a relation  interface getOne. the multiple side getMany(). what we need is a factory for that. the factory one the one side gives a box and we store that box in the instance. the factory on the many side also gives a box, but the box is shared more or less -- just has the R pointer for instance. currently metal creation is instant. for every relation in each instance, youd need to cache whatever the factory creates.
+
+do we need to do this now?
+
+* no. the most important part is that the one side is an ObjectEval, and the far side is a ObjListEval -- plus or minus the specific interface of things. all that matters is how it looks to the outside world. unlike all of the other "get" calls, we (currently) have to manufacture the eval from an id. unlike the other "set" calls -- SetRelation -- we have to "unpack" the object and store the id.
 
 ## Collapsing the wall between script and code
 currently the script keeps “text” and “number”, “pointer” ( object reference ) and “relation”. if relation entries were actually queries, that’s magic.
 
 once we have “text eval” -- if we can store that instead -- then we can use “text templates” right at hand. i’m vaguely curious how inform does this -- oh, i can guess ( i think ) -- it probably stores the string and parses the string at run-time ( plus or minus caching. ) some of the basics, now, could be pulled in and verified just like the rest. 
 
-## Model Changes
+## the disparate nature of set and get
+
+eval possess the ability to synthesize values. its a function, and by design even literals can implement a function which returns itself allowing literals and evals to freely mix. however, because of the presence of both literal and synthesized values: eval cant set. eval is essentially read-only. 
+
+for the object model to fully interact with eval, property get should return eval. this allows objects to have synthesized properties -- which is powerful, even if a little bonkers if you try to serialize the model to sql.
+
+its important that the object model allow changes to properties -- to allow set property -- otherwise, we have a very boring game. 
+
+this means that get returns eval, but set should probably take value. why not allow set to take eval? it feels dangerous to me. for one, if a property has constraints, for instance an enum limited in a sub-class, there'd be no way to ensure that the newly set value obeys those constraints. plus -- other than property to property copying -- there'd be no easy way to synthesize the statements, no good way to compile them, that make up an eval. 
+
+perhaps it needs more thought, but for the moment this get eval, set value feels right. 
+
+#### storing values:
+we need to be able to set and save values into the model. sashimi v1 used a simple key->native-value map. that still seems good. retrieving stored values would have to adapt the returned value into an eval. 
+
+
+### Changes
 things to look at: the compiler (pending class), the model ( and xmodel ), the runtime, the network, storage ( and setting values ).
 
-### the network:
+#### the network:
 evals have to be "reduced" into concrete values for transmitting across the net. 
 
-### the model: 
+#### the model: 
 the instance model currently holds a map `Name -> Value`, where `Value` is `interface{}`. sashimi likely use the property type to interpret that in a switch ( ex. in panic value. )
 
 some options for storage:
@@ -167,10 +216,8 @@ some options for storage:
   
   1. manual inspection of the model is going to be ugly enough already; wrapping everything in execute mechanics is going to add to the evil; manually creating new statements will be error prone.
 
-#### storing values:
-we need to be able to set and save values into the model. sashimi v1 used a simple key->native-value map. that still seems good. retrieving stored values would have to adapt the returned value into an eval. 
 
-### example model
+#### example model
 
 for reference, here's a model entry containing the current values map:
 ```json
@@ -385,18 +432,6 @@ see also the text templating doc.
 1. without the “inference compiler” you have to fudge the variable generation -- you'd split the meaning of a token into its runtime behavior and its compile time behavior, possibly by optionally implementing a “compile time” interface ( would that still be needed with the inference, maybe -- maybe you would programmatically add the inference, it does have to come from somewhere ) -  you sketch over the tree searching for the interface(s) -- you'd invoke them to generate some data for the game --
 1. you could have a “scope” for variable generation -- but it you'd have to be very careful with it, make it separate from local vars probably, and/or tied particularly to sequence generation: reason being -- i think for a loop where you say a sequence 5 times, youd want to get 5 variations of the sequence and not 5 sequences
 
-# References
-
-started with GetReference eval and a Reference literal -- this matches the way number and text work. i dont think it works well in practice.
-
-instead an id literal ( could still be called reference ) that implements GetObject, which uses the runtime -- ultimately -- to either get object by id, or find value by name. 
-
-find value is allowed to return TextEval, NumEval, and the various lists -- its got to then, be able to return an ObjEval.  
-
-we have to determine if its an error to have a null object. its not clear yet. if its not ( like sashimi v0 ) then asking for properties will have to fail through properly. ( yes, fail. )
-
-technically an object list is a list of references. potentially we could keep that, add an Exists ( maybe ) for references, and a GetObject. which doesnt really differ from ObjEval. i guess, if you need a way to think of it, it's this: ObjEval possibly returns an object. perhaps it will have an exists in its interface. perhaps not.
-
 
 # Questions
 
@@ -406,9 +441,15 @@ if text can store text templates, can an enum/choice property store store.... an
 
 ## Lists and queries
 
-currently lists expose "count." that's not going to work well for queries. an iterator pattern would be better. that begs the question of what to do when you want a count: shuffle, for instance. you could, in an execute statement, copy into a native array, shuffle, and then return the new array.
+lists evals return "stream sources."  from the stream source, you can obtain a  "stream" -- the stream allows iteration. this matches well with java, linq, dart -- which allow you to use functional programming composition ( and the dl is very functional like. )
 
-at some point we may need count, and serializing to native arrays may not always be good enough. ultimately, we may need separate "stream" and "list" types.
+grabbing a stream from the eval ( rather than have the eval *be* a stream ) works well for literals: we need to generate the iterator value ( an index starting at 0 ) every time we want to loop.  there would be no place to store an index *in* the literal.
+
+streams also unify "lists" with "queries" and "relations". 
+
+this begs the question of what to do when you want a count: shuffle, for instance. you could, in an execute statement, copy into a native array, shuffle, and then return the new array.
+
+at some point we may need count, and serializing to native arrays may not always be good enough. ultimately, we may need separate "stream" and "list" types. lets leave optimization till later.
 
 ##  loop indices, etc.
 
