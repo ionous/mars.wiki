@@ -38,7 +38,6 @@ Table of Contents
 
 # Tasks
 * relations and lists:
-  - remove the Value interface from meta; rely on meta.Generic.
   - you have to synthesize relation get many, pointer get, -- so get value 
   - remove ListEval and GetCount; change to an iterator probably with boolean hasNext(); E next(); -- which should be enough for use with each.
     - is that possible with literal? 
@@ -434,6 +433,13 @@ see also the text templating doc.
 
 
 # Questions
+
+## text like things
+
+print text and error both take text evals --
+can we normalize somehow?
+for instance: i know that we can "print" into a buffer, then return the buffer.
+can we make a single shortcut that generates the appropriate "prints" so that we can sprintf.
 
 ## dynamic states
 
