@@ -37,14 +37,9 @@ Table of Contents
 ( toc Created by [gh-md-toc](https://github.com/ekalinin/github-markdown-toc.go) )
 
 # Tasks
-* relations and lists:
-  - you have to synthesize relation get many, pointer get, -- so get value 
-  - remove ListEval and GetCount; change to an iterator probably with boolean hasNext(); E next(); -- which should be enough for use with each.
-    - is that possible with literal? 
-  - route SetGeneric through existing Set* functions to get the various property constraints and safeties.
-  
 * work more on translating the standard lib and test scripts
-* compute a sequence list
+  - look at wearing, want to add data tests ( ideally for all actions )
+* compute a sequence list -- meaning a shuffle, etc.
 * print an inventory list with commas on one line.
 * add an object query and object list query
 * take a hard look at “look up parents” -- how can it be removed? 
@@ -54,8 +49,10 @@ Table of Contents
 
 ## Future
 
-* event objects
-* you are going to have to work on defaults eventually
+* event objects and temporaries
+* consider "casts" for shortcut objects ( get rid of script ref, named, incoporate if statements, etc. ) 
+* you are going to have to work on defaults eventually:
+  - mixins that generate classes - container, opener, etc.
 * imagine a command like “inklabel”, how would we do it. a “node” object? with choices lists? a command that adds them? side note: i almost think with the right set of blocks, “states” ( just variables ), and statements to set ( aka divert, jump ) -- we could embed the inkle conversation system.
 * verification entries: checking the type of property references
 * an attempt at a text parser
@@ -131,19 +128,6 @@ we have so much script already, that keeping close to it is probably a good idea
 
 “photography data is action data with an actor “the photographer”, an actor “the subject”, and a prop “the camera”. to photograph, go say “maybe some day”.
 
-
-## Pointers 
-
-started with GetReference eval and a Reference literal -- this matches the way number and text work; but its not working well in practice.
-
-instead an id literal ( could still be called reference ) that implements GetObject, which uses the runtime -- ultimately -- to either get object by id, or find value by name. 
-
-find value is allowed to return TextEval, NumEval, and the various lists -- its got to then, be able to return an ObjEval.  
-
-we have to determine if its an error to have a null object. its not clear yet. if its not ( like sashimi v0 ) then asking for properties will have to fail through properly. ( yes, fail. )
-
-technically an object list is a list of references. potentially we could keep that, add an Exists ( maybe ) for references, and a GetObject. which doesnt really differ from ObjEval. i guess, if you need a way to think of it, it's this: ObjEval possibly returns an object. perhaps it will have an exists in its interface. perhaps not.
-
 ## Relations
 
 currently relations are not implemented as an independent table like they should; and many-many relations are not possible ( so far as i remember ). 
@@ -154,7 +138,6 @@ changing a relation relies on the meta value interface having a special SetRelat
 
 * HaveOne -> ObjectEval backed by a Query [ FirstObjectQuery ]
 * HaveMany -> ObjectListEval backed by a Query [ ObjectListQuery ]
-
 
 a couple thoughts:
 
@@ -240,16 +223,19 @@ for reference, here's a model entry containing the current values map:
 ```
 
 
+# Testing
+
+tests are just data -- their own small dl. this allows tests to live in the same space as the code they are testing. it allows -- assuming ports of all the native commands -- tests to be run on different runtime implementations.
+
 # Events
 
 ```go
 s.The("actors", Can("give it to").And("giving it to").RequiresOne("actor").AndOne("prop"), To("give it to", execute), Before("giving it to").Always(execute))
 ```
 
-get to the point where we can run an action and listen to an event.
-  - an event class: a base class with stop after? maybe a base class that contains target,subject,context to ease porting: difficult, re: rotation
-  - event temporaries ( remember the stack )
+event temporaries ( remember the stack )
     + how do you create a temporary? it doesnt need to appear to the rest of the system; and, doesnt need to save. something that implements object then. with a map. on the stack. implements property. can we use metal
+
 type instInfo struct {
   mdl *Metal
   *M.InstanceModel -> from compiler.Model
@@ -260,7 +246,6 @@ considered abstracting what metal needs, but that is getting a bit crazy. interf
 best would be probably a new method in meta, create temp 
 
 does it have to be in meta? why not in metal for now
-
 
 ## some thoughts
 
@@ -431,8 +416,19 @@ see also the text templating doc.
 1. without the “inference compiler” you have to fudge the variable generation -- you'd split the meaning of a token into its runtime behavior and its compile time behavior, possibly by optionally implementing a “compile time” interface ( would that still be needed with the inference, maybe -- maybe you would programmatically add the inference, it does have to come from somewhere ) -  you sketch over the tree searching for the interface(s) -- you'd invoke them to generate some data for the game --
 1. you could have a “scope” for variable generation -- but it you'd have to be very careful with it, make it separate from local vars probably, and/or tied particularly to sequence generation: reason being -- i think for a loop where you say a sequence 5 times, youd want to get 5 variations of the sequence and not 5 sequences
 
-
 # Questions
+
+## shortcuts
+
+one problem with shortcuts is that the last element in a phrase needs to have a closing function which returns a mars/dl command. 
+
+alternatively, the last element needs to be registered as a mars/dl command. ( ex. ScriptRef )
+
+neither are particularly satisfying. 
+ 
+the if phrase, for instance, cant end with a trailing "use text" or "else text" without being ambiguous -- allowing for multiple elses to be set. potentially, something like "go" and "say" could filter to extract all known underlying types? still, theres nine of them and that's a pain.
+
+consider "casts" for shortcut objects -- dont implement eval, implement GetEval -- would indeed have to be one for each type. could make it simpler though for evaluating a list of parameters... paramters could be typed -- even those for Go() or Say() maybe -- list would approach them generically, hough you still might want provision for primitives. it could provide a good boundry for declation space vs. callback space.
 
 ## text like things
 
