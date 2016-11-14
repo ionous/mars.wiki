@@ -37,20 +37,22 @@ Table of Contents
 ( toc Created by [gh-md-toc](https://github.com/ekalinin/github-markdown-toc.go) )
 
 # Tasks
-* work more on translating the standard lib and test scripts
-  - look at wearing, want to add data tests ( ideally for all actions )
+* work more on translating the game scripts
 * compute a sequence list -- meaning a shuffle, etc.
 * print an inventory list with commas on one line.
-* add an object query and object list query
 * take a hard look at “look up parents” -- how can it be removed? 
 
     could it be that with “inferences” ( and the interim ) we could inject a body of code to a particular variable and then use that particular variable in the execution. it would become a generator, a normal -- albeit still “hard-coded” structure command part of the dl -- but it could come from the std lib. or, for instance, simply require that the object model has a "parent" field -- we already, i think, require at least one class called "kind". kind could have a "parent", parent could be an ObjEval, the default is to error ( and/or return nothing. ) - stdlib fills that in with 
 
 
 ## Future
-
+* functions: we *will* want to create reusable blocks of code, that dont expand like a macro would, but appear in the data as a reference to that block. for instance: enclosure, parent, assignparent, ...
 * event objects and temporaries
-* consider "casts" for shortcut objects ( get rid of script ref, named, incoporate if statements, etc. ) 
+* consider replacing find value with find property, collapsing -- if possible -- get property and get, set prop and set, at the very least sharing implementations.
+* should property ref a one line using? currently theres quite a difference between GetNum{} and PropertyNum{} -- for instance, Inc, we have to choose. store a property ref, or not.
+* events should take an object, they can -- for some -- take themselves -- the object is selected automatically via an implicit scope/using.
+* consider a GetState{@} 
+. consider "casts" for shortcut objects ( get rid of script ref, named, incoporate if statements, etc. ) 
 * you are going to have to work on defaults eventually:
   - mixins that generate classes - container, opener, etc.
 * imagine a command like “inklabel”, how would we do it. a “node” object? with choices lists? a command that adds them? side note: i almost think with the right set of blocks, “states” ( just variables ), and statements to set ( aka divert, jump ) -- we could embed the inkle conversation system.
